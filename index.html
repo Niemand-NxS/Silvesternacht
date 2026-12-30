@@ -79,7 +79,7 @@ const ren=new T.WebGLRenderer({antialias:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(innerWidth,innerHeight);
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 ren.toneMapping=T.ACESFilmicToneMapping;document.body.prepend(ren.domElement);
-const scene=new T.Scene();scene.background=new T.Color(0x070b18);scene.fog=new T.FogExp2(0x0b1022,.008);
+const scene=new T.Scene();scene.background=new T.Color(0x070b18);scene.fog=new T.FogExp2(0x0b1022,.0045);
 const cam=new T.PerspectiveCamera(72,innerWidth/innerHeight,.1,600);cam.rotation.order='YXZ';
 const comp=new T.EffectComposer(ren);comp.addPass(new T.RenderPass(scene,cam));
 comp.addPass(new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),1.1,.5,.55));
@@ -90,9 +90,9 @@ const flashes=[0,1,2,3].map(()=>{const l=new T.PointLight(0,0,70,2);scene.add(l)
 
 function tex(draw,rep){const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep)}return t}
 const wet=tex(g=>{g.fillStyle='#999';g.fillRect(0,0,128,128);for(let i=0;i<60;i++){g.fillStyle=`rgba(20,20,20,${R(.1,.6)})`;g.beginPath();g.arc(R(0,128),R(0,128),R(2,16),0,7);g.fill()}},12);
-const ground=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshStandardMaterial({color:0x18231a,roughness:.95,roughnessMap:wet,metalness:.1}));
+const ground=new T.Mesh(new T.PlaneGeometry(150,146),new T.MeshStandardMaterial({color:0x18231a,roughness:.95,roughnessMap:wet,metalness:.1}));
 for(const[w,x,c,y]of[[14,0,0x15171d,.02],[3,-8.5,0x55514c,.04],[3,8.5,0x55514c,.04],[.25,0,0xbbb59a,.05]]){const m=new T.Mesh(new T.PlaneGeometry(w,200),new T.MeshStandardMaterial({color:c,roughness:.6,roughnessMap:wet,metalness:.25}));m.rotation.x=-Math.PI/2;m.position.set(x,y,0);m.receiveShadow=true;scene.add(m)}
-ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ground.rotation.x=-Math.PI/2;ground.position.set(0,.001,-15);ground.receiveShadow=true;scene.add(ground);
 
 const box=new T.BoxGeometry(1,1,1),M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),ZERO=new T.Matrix4().makeScale(0,0,0);
 function inst(mat,n){const m=new T.InstancedMesh(box,mat,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m}
@@ -121,13 +121,26 @@ function house(x0,z0,h,col,roof){for(let x=0;x<8;x++)for(let z=0;z<8;z++){if(x&&
  for(let y=h+1;y<h+6;y++)add(x0+6,y,z0+2,3,0x7a3b2e)}
 function tree(x,z){for(let y=0;y<4;y++)add(x,y,z,3,0x4a3322,.5,.5);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let c=0;c<4;c++)if(a*a+b*b+(c-1.5)**2*2<7)add(x+a,3+c,z+b,4,0x2f5a34,R(.9,1.3),R(.9,1.3))}
 const bulbs=[];
+function block(x0,z0,col){const h=Math.random()<.5?9:12;for(let x=0;x<8;x++)for(let z=0;z<8;z++){const edge=!x||x==7||!z||z==7,ox=x==0?-1:x==7?1:0,oz=z==0?-1:z==7?1:0;
+ if(edge)for(let y=0;y<h;y++){const u=oz?x:z,win=y%3&&u%3;add(x0+x,y,z0+z,win?1:0,win?0x6c86a8:y%3==0?0xd8d2c4:col,1,1,ox,oz)}
+ add(x0+x,h,z0+z,3,0x34363d);if(edge)add(x0+x,h+1,z0+z,0,0x8d8a84,1,1,ox,oz)}
+ for(let y=h+1;y<h+4;y++)for(const a of[3,4])add(x0+a,y,z0+3,2,0x6d7078)}
+function awning(x,z0,col){for(let z=1;z<7;z++)add(x,2,z0+z,2,z%2?col:0xeeeae0)}
+function stall(x,z,col){for(const a of[0,3])for(const b of[0,2])for(let y=0;y<3;y++)add(x+a,y,z+b,3,0x6a4a30,.25,.25);for(let a=0;a<4;a++){add(x+a,0,z+2,3,0x8a6a48);for(let b=0;b<3;b++)add(x+a,3,z+b,2,a%2?col:0xeeeae0)}}
+
 function build(){blocks=[];grid.clear();used.fill(0);bulbs.length=0;for(const m of meshes){for(let i=0;i<m.instanceMatrix.count;i++)m.setMatrixAt(i,ZERO)}
  devs.forEach(o=>scene.remove(o.g));devs.length=0;cur=null;
  const pal=[0xe8d9b5,0xd9a94f,0xeeeae0,0xa85a48,0x8fa3b0,0xb9c49a],rf=[0x8e3326,0x6e2a22,0x3b4250,0xa2502c];
  for(const x of[-44,-32,-20,12,24,36])for(const z of[-58,-44,-30,-16,-2,12]){if(x==-20&&z==-16)continue;
   if(x==12&&z==-2){for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){if(Math.abs(a)==3||Math.abs(b)==3)add(16+a,0,2+b,0,0x8d8a84)}for(let y=0;y<4;y++)add(16,y,2,0,0xa5a199);continue}
+  if(Math.random()<.2){block(x,z,pal[Math.random()*6|0]);tree(x+(x<0?9:-2),z+10);continue}
+  if(x==-20||x==12)awning(x<0?x+8:x-1,z,rf[Math.random()*4|0]);
   house(x,z,(x<-40||x>30)&&Math.random()<.4?(Math.random()<.5?9:12):6,pal[Math.random()*6|0],rf[Math.random()*4|0]);
   for(let i=0;i<8;i++)if(i!=3)add(x+i,0,z+10,3,0x8a6a48,.3,.2);tree(x+(x<0?9:-2),z+10)}
+ for(const x of[-42,-34,-26,-18,14,22,30,38])stall(x,27,rf[Math.random()*4|0]);
+ for(let x=-44;x<=44;x+=4)if(Math.abs(x)>10){tree(x,-72);add(x,0,32,4,0x2f5a34);add(x+1,0,32,4,0x2f5a34)}
+ for(const a of[0,6])for(const b of[0,6])for(let y=0;y<14;y++)add(46+a,y,-40+b,3,0x50535c,.5,.5);for(let y=14;y<20;y++)for(let a=-1;a<8;a++)for(let b=-1;b<8;b++)if(y==14||a<0||a>6||b<0||b>6)add(46+a,y,-40+b,y==17?2:0,y==17?0x8e3326:0xaab4bc);
+ forest.forEach(plant);
  const st=0xbab3a2;house(-20,-16,9,st,0x3b4250);
  for(let y=0;y<26;y++)for(let a=0;a<5;a++)for(let b=0;b<5;b++)if(!a||a==4||!b||b==4)add(-26+a,y,-14+b,y>18&&y<22&&(a==2||b==2)?1:0,st);
  for(let k=0;k<3;k++)for(let a=k;a<5-k;a++)for(let b=k;b<5-k;b++)add(-26+a,26+k,-14+b,2,0x2e4f4a);
@@ -137,6 +150,24 @@ function build(){blocks=[];grid.clear();used.fill(0);bulbs.length=0;for(const m 
  craters.forEach(c=>c.visible=false);damage=noise=0;$('pct').textContent='0 %';$('pctb').style.width=0;fires.length=fx.length=later.length=0;balls.concat(ring).forEach(o=>o.m.visible=false);flames.forEach(m=>m.visible=false);funnels.forEach(m=>m.visible=false);dome.visible=false;flash.style.opacity=0;shots.forEach(o=>scene.remove(o.m));shots.length=0}
 const halo=bulbs=>0;
 const lampL=[-20,-8,4,16,28].map((z,i)=>{const l=new T.PointLight(0xffb566,1.3,18,2);l.position.set(i%2?8.4:-8.4,4.6,z);scene.add(l);return l});
+const hill=(x,z)=>{const k=Math.max(0,Math.min(1,(Math.hypot(x,z+10)-125)/90));return k*k*(3-2*k)*Math.max(2,16+18*Math.sin(x*.031)*Math.cos(z*.027)+9*Math.sin(x*.063+z*.049))-.15};
+const land=new T.PlaneGeometry(760,760,120,120).rotateX(-Math.PI/2);{const q=land.attributes.position,c=[],k=new T.Color();for(let i=0;i<q.count;i++){const x=q.getX(i),z=q.getZ(i),y=hill(x,z);q.setY(i,y);k.set(y>24?0x3a4048:0x16251a).multiplyScalar(R(.8,1.2));c.push(k.r,k.g,k.b)}land.setAttribute('color',new T.Float32BufferAttribute(c,3));land.computeVertexNormals()}
+scene.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.3,flatShading:true})));
+const flat=(w,d,x,z,col,o={})=>{const{y=.03,...rest}=o,m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:col,roughness:.95,envMapIntensity:.4,...rest}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m)};
+for(const z of[23.5,-66])flat(190,6,0,z,0x17191f,{y:.06,roughness:.6});flat(7,260,0,-205,0x17191f);flat(7,260,0,205,0x17191f);
+for(let i=0;i<22;i++){const a=i/22*6.283,d=R(92,118),x=Math.cos(a)*d,z=Math.sin(a)*d-10;if(Math.abs(x)>16)flat(R(16,30),R(14,26),x,z,[0x4a3f1e,0x1f3a1c,0x3a2b1d,0x55481f][i%4],{y:.01+i*.0004})}
+flat(34,24,92,30,0x0a1828,{y:.09,roughness:.05,metalness:.9,envMapIntensity:2});
+const many=(geo,m,n)=>{const o=new T.InstancedMesh(geo,m,n);o.frustumCulled=false;scene.add(o);return o};
+const fir=many(new T.ConeGeometry(1,3,7).translate(0,1.8,0),new T.MeshStandardMaterial({color:0x17321f,roughness:1,flatShading:true}),3200),forest=[];
+for(let n=0,i=0;i<20000&&n<3200;i++){const x=R(-270,270),z=R(-280,260);if((Math.abs(x)<70&&z>-82&&z<52)||Math.abs(x)<8||(Math.abs(x-92)<20&&Math.abs(z-30)<15)||Math.sin(x*.05)+Math.cos(z*.043)<-.2)continue;
+ const t={x,z,y:hill(x,z),s:R(.8,2),i:n++,alive:true};forest.push(t)}
+function plant(t){t.alive=true;M.makeScale(t.s,t.s,t.s).setPosition(t.x,t.y,t.z);fir.setMatrixAt(t.i,M);fir.instanceMatrix.needsUpdate=true}
+const homes=many(box,new T.MeshStandardMaterial({color:0x8a8478}),90),tops=many(new T.ConeGeometry(.72,1,4).rotateY(.785),new T.MeshStandardMaterial({color:0x5a2a22,flatShading:true}),90),panes=many(box,new T.MeshBasicMaterial({color:0xffc46b}),90);
+[[-150,-90],[140,-120],[-130,110],[150,95],[60,-175]].forEach(([cx,cz],v)=>{for(let j=0;j<18;j++){const i=v*18+j,x=cx+R(-24,24),z=cz+R(-24,24),w=R(4,8),h=R(3,6),y=hill(x,z);
+ homes.setMatrixAt(i,M.makeScale(w,h,w).setPosition(x,y+h/2,z));tops.setMatrixAt(i,M.makeScale(w*1.1,h*.7,w*1.1).setPosition(x,y+h*1.35,z));panes.setMatrixAt(i,M.makeScale(.8,1,w+.1).setPosition(x+R(-1,1),y+h*.5,z))}});
+for(const[x,z]of[[-190,20],[-175,-40],[195,-30]]){const g=new T.Group(),m=new T.MeshStandardMaterial({color:0xcfd4da}),y=hill(x,z),mast=new T.Mesh(new T.CylinderGeometry(.6,1.2,30),m);mast.position.y=15;const rot=new T.Group();rot.position.set(0,30,1.2);
+ for(let i=0;i<3;i++){const b=new T.Mesh(box,m);b.scale.set(.8,13,.2);b.position.y=6.5;const a=new T.Group();a.add(b);a.rotation.z=i*2.09;rot.add(a)}const red=new T.Mesh(new T.SphereGeometry(.7),new T.MeshBasicMaterial({color:0xff2a2a}));red.position.y=31;
+ g.add(mast,rot,red);g.position.set(x,y,z);g.rotation.y=Math.atan2(-x,-z);scene.add(g);mast.onBeforeRender=()=>{rot.rotation.z=performance.now()*.0007}}
 const craters=Array.from({length:60},()=>{const c=new T.Mesh(new T.CircleGeometry(1,14),new T.MeshStandardMaterial({color:0x020202,roughness:1,transparent:true,opacity:.85,polygonOffset:true,polygonOffsetFactor:-4}));c.rotation.x=-Math.PI/2;c.visible=false;scene.add(c);return c});let crn=0;
 const waves=Array.from({length:6},()=>{const w=new T.Mesh(new T.SphereGeometry(1,32,16),new T.MeshBasicMaterial({color:0xffd9a8,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));scene.add(w);return{w,t:1,r:1}});let wn=0;
 const spark=tex(g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#fff');r.addColorStop(.25,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
@@ -168,21 +199,52 @@ const DN=2500,deb=inst(new T.MeshStandardMaterial({roughness:.8}),DN),debris=Arr
 for(let i=0;i<DN;i++){deb.setMatrixAt(i,ZERO);deb.setColorAt(i,new T.Color(1,1,1))}
 function chunk(p,col,s,power){const i=dn++%DN,d=debris[i];d.p.copy(p);d.v.set(R(-1,1),R(0,1.4),R(-1,1)).multiplyScalar(power);d.life=R(5,9);d.s=s;d.r=R(0,6);deb.setColorAt(i,col);deb.instanceColor.needsUpdate=true}
 
-let ac,nb,out,echo,crk,voices=0,damage=0,heat=0,noise=0,shake=0;const fires=[];
-function audio(){ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();const sr=ac.sampleRate,buf=(sec,f)=>{const b=ac.createBuffer(1,sr*sec,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=f(i/d.length,i);return b};
- const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=8;comp.connect(ac.destination);out=ac.createGain();out.gain.value=.9;out.connect(comp);
- echo=ac.createConvolver();echo.buffer=buf(2.5,u=>(Math.random()*2-1)*(1-u)**3*.25);echo.connect(comp);
- nb=buf(3,()=>Math.random()*2-1);let e=0;crk=buf(1.6,u=>{if(Math.random()<.0012*(1-u))e=1;e*=.985;return(Math.random()*2-1)*e})}
-function voice(buffer,type,f0,f1,t,len,vol,wet){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buffer;f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+len);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(f).connect(g).connect(out);if(wet)g.connect(echo);s.start(t,R(0,.4));s.stop(t+len);voices++;s.onended=()=>voices--}
-function tone(f0,f1,t,len,vol){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len)}
-let muted=false;
-function sound(at,type,vol){if(muted||!ac||voices>40)return;const d=at.distanceTo(cam.position),t=ac.currentTime+Math.min(1.5,d/340),a=Math.min(1,vol/(1+d*.018));
- if(type=='whistle'){tone(900,2600,t,1.1,a*.09);voice(nb,'bandpass',1500,4500,t,1.1,a*.35)}
- else if(type=='hiss')voice(nb,'highpass',5000,3000,t,2.5,a*.3)
- else if(type=='crack')voice(crk,'highpass',1800,1800,t,1.5,a*.9,1)
- else if(type=='rumble')voice(nb,'lowpass',420,60,t,2,a,1)
- else{const big=type=='big';voice(nb,'highpass',1200,600,t,.09,a);voice(nb,'lowpass',big?1400:2600,50,t,big?2.8:1.4,a*(big?1.4:.9),1);tone(big?95:150,28,t,big?1.6:.6,a)}}
+let ac,master,dry,verb,loops={},bank={},voices=0,muted=false,damage=0,heat=0,noise=0,shake=0,lastClatter=0;const fires=[];
+const rnd=()=>Math.random()*2-1;
+function lowpass(sr){let a=0,b=0;return(x,fc)=>{const k=1-Math.exp(-6.2832*fc/sr);a+=(x-a)*k;b+=(a-b)*k;return b}}
+function render(sec,gen,opt={}){const sr=ac.sampleRate,n=sr*sec|0,buf=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=buf.getChannelData(c);gen(d,sr,n,c);
+ if(opt.echo){const src=d.slice(),lp=lowpass(sr);for(const[t,g]of[[.11,.34],[.19,.25],[.31,.22],[.47,.16],[.72,.12],[1.15,.08]]){const o=(t*(1+c*.07)*sr)|0;for(let i=o;i<n;i++)d[i]+=lp(src[i-o],1100)*g}}
+ if(opt.loop){const f=sr*.25|0;for(let i=0;i<f;i++){const u=i/f;d[i]=d[i]*u+d[n-f+i]*(1-u)}}
+ let peak=1e-6;for(let i=0;i<n;i++){d[i]=Math.tanh(d[i]*(opt.drive||1));peak=Math.max(peak,Math.abs(d[i]))}
+ const fade=opt.loop?1:sr*.05|0;for(let i=0;i<n;i++)d[i]*=(opt.peak||.95)/peak*Math.min(1,(n-i)/fade)}
+ if(opt.loop){const f=sr*.25|0,cut=ac.createBuffer(2,n-f,sr);for(let c=0;c<2;c++)cut.getChannelData(c).set(buf.getChannelData(c).subarray(0,n-f));return cut}return buf}
+// Explosion: Druckwelle, Knall, rollender Koerper, Tiefbass und Grollen
+const blastGen=size=>(d,sr,n)=>{const body=lowpass(sr),tail=lowpass(sr),mod=lowpass(sr);let ph=0;for(let i=0;i<n;i++){const t=i/sr;
+ const shock=t<.006?(1-t/.003)*2.2:0,crack=rnd()*Math.exp(-t/(.018*size))*1.4;
+ const low=body(rnd(),70+3800*Math.exp(-t/(.09*size)))*Math.exp(-t/(.3*size))*6;
+ ph+=6.2832*(28+75*Math.exp(-t/(.12*size)))/sr;const sub=Math.sin(ph)*Math.exp(-t/(.35*size))*Math.min(1,t/.008)*1.1;
+ const roll=tail(rnd(),140)*(1+mod(rnd(),7)*14)*Math.min(1,t/.25)*Math.exp(-t/(1.1*size))*5;
+ d[i]=shock+crack+low+sub+roll}};
+function pops(d,sr,start,end,count,amp,len){for(let k=0;k<count;k++){const u=Math.random(),o=(start+(end-start)*u*u)*sr|0,l=sr*len*(.4+Math.random())|0,g=amp*(.25+Math.random()*.75)*(1-u*.6);let prev=0;
+ for(let i=0;i<l&&o+i<d.length;i++){const w=rnd();d[o+i]+=(w-prev)*g*Math.exp(-i/(l*.18));prev=w}}}
+function audio(){ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=6;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.35;comp.connect(ac.destination);
+ master=ac.createGain();master.gain.value=muted?0:1;master.connect(comp);dry=ac.createGain();dry.connect(master);
+ verb=ac.createConvolver();verb.buffer=render(3,(d,sr,n)=>{const lp=lowpass(sr);for(let i=0;i<n;i++)d[i]=lp(rnd(),5000*Math.exp(-i/sr)+400)*Math.exp(-i/(sr*.65))});const wet=ac.createGain();wet.gain.value=.3;verb.connect(wet).connect(master);
+ const many=(k,f)=>Array.from({length:k},f);
+ bank.boom=many(4,()=>render(3.5,blastGen(.8),{echo:1,drive:1.3}));
+ bank.big=many(4,()=>render(5.5,blastGen(1.7),{echo:1,drive:2.2}));
+ bank.atom=[render(11,blastGen(4.5),{echo:1,drive:3})];
+ bank.crack=many(3,()=>render(2.4,(d,sr)=>pops(d,sr,0,2.1,260,.7,.006),{echo:1}));
+ bank.launch=many(3,()=>render(1,(d,sr,n)=>{const lp=lowpass(sr);let ph=0;for(let i=0;i<n;i++){const t=i/sr;ph+=6.2832*(45+110*Math.exp(-t/.05))/sr;d[i]=Math.sin(ph)*Math.exp(-t/.09)*1.3+lp(rnd(),600+5000*t)*Math.exp(-t/.28)*Math.min(1,t/.02)*2}}));
+ bank.whistle=many(3,()=>render(1.5,(d,sr,n)=>{const lp=lowpass(sr),jit=lowpass(sr),f0=1300+Math.random()*500;let ph=0;for(let i=0;i<n;i++){const t=i/sr;ph+=6.2832*(f0+t*1100+jit(rnd(),25)*900)/sr;const e=Math.min(1,t/.08)*Math.min(1,(1.5-t)/.5),w=rnd();d[i]=(Math.sin(ph)*.35+Math.sin(ph*2.01)*.08+(w-lp(w,2500))*.45)*e}},{peak:.6}));
+ bank.hiss=[render(2.6,(d,sr,n)=>{const lp=lowpass(sr),am=lowpass(sr);for(let i=0;i<n;i++){const w=rnd();d[i]=(w-lp(w,3500))*(.35+Math.abs(am(rnd(),30))*3)*Math.min(1,i/(sr*.05))}pops(d,sr,0,2.5,90,.8,.003)},{peak:.6})];
+ bank.glass=many(3,()=>render(1.4,(d,sr)=>{for(let k=0;k<90;k++){const o=Math.random()**2*.8*sr|0,f=2200+Math.random()*6000,l=sr*(.02+Math.random()*.09)|0,g=Math.random()*.4;for(let i=0;i<l*3&&o+i<d.length;i++)d[o+i]+=Math.sin(6.2832*f*i/sr)*g*Math.exp(-i/l*2)}pops(d,sr,0,.3,40,.6,.008)},{echo:1,peak:.8}));
+ bank.debris=many(3,()=>render(2.6,(d,sr)=>{for(let k=0;k<120;k++){const o=(.05+Math.random()**1.6*2.2)*sr|0,lp=lowpass(sr),f=250+Math.random()**2*2200,l=sr*(.012+Math.random()*.04)|0,g=(1-o/d.length)*(.5+Math.random());for(let i=0;i<l*3&&o+i<d.length;i++)d[o+i]+=(lp(rnd(),f)*4+Math.sin(6.2832*f*.4*i/sr)*.25)*g*Math.exp(-i/l*2.5)}},{echo:1,peak:.8}));
+ const loop=(name,sec,gen)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=render(sec,gen,{loop:1,peak:.8});s.loop=true;g.gain.value=0;s.connect(g).connect(dry);s.start();loops[name]=g.gain};
+ loop('fire',5,(d,sr,n)=>{const lp=lowpass(sr),am=lowpass(sr);for(let i=0;i<n;i++)d[i]=lp(rnd(),380)*(1+am(rnd(),9)*10)*2.2;pops(d,sr,0,4.9,110,.5,.004);pops(d,sr,2,4.9,60,.4,.006)});
+ loop('wind',7,(d,sr,n,c)=>{const a=lowpass(sr),b=lowpass(sr);for(let i=0;i<n;i++){const w=rnd(),f=350+220*Math.sin(6.2832*i/(sr*6.75)*2+c);d[i]=(a(w,f)-b(w,f*.35))*(2.2+Math.sin(6.2832*i/(sr*6.75)*3+c*2))}});
+ loop('storm',6,(d,sr,n,c)=>{const a=lowpass(sr),b=lowpass(sr),am=lowpass(sr);for(let i=0;i<n;i++){const w=rnd(),f=500+350*Math.sin(6.2832*i/(sr*5.75)*5+c);d[i]=(a(w,f)*3+b(rnd(),90)*8)*(1+am(rnd(),5)*9)}})}
+function place3d(at){const dx=at.x-cam.position.x,dz=at.z-cam.position.z,d=at.distanceTo(cam.position);return{d,pan:Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/(Math.hypot(dx,dz)+4)))*.85}}
+function play(name,d,pan,vol,delay,rate){const list=bank[name],s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=list[Math.random()*list.length|0];s.playbackRate.value=rate;
+ f.type='lowpass';f.frequency.value=Math.max(500,19000/(1+d/28));f.Q.value=.3;g.gain.value=vol;s.connect(f).connect(g);
+ let end=g;if(ac.createStereoPanner){end=ac.createStereoPanner();end.pan.value=pan;g.connect(end)}end.connect(dry);
+ const send=ac.createGain();send.gain.value=Math.min(1,.25+d/90);end.connect(send).connect(verb);
+ voices++;s.onended=()=>{voices--;send.disconnect();end.disconnect()};s.start(ac.currentTime+delay)}
+function sound(at,type,vol){if(muted||!ac||voices>36&&type!='atom')return;const{d,pan}=place3d(at),delay=Math.min(1.6,d/340),a=Math.min(1.2,vol/(1+d*.014)),rate=.9+Math.random()*.2;
+ if(type=='rumble')play('debris',d,pan,a,delay,rate*.6);else if(bank[type])play(type,d,pan,a,delay,type=='atom'?1:rate)}
+function ambient(){if(!ac)return;const t=ac.currentTime,set=(p,v)=>p.setTargetAtTime(v,t,.25);let f=0;for(const o of fires)f+=Math.min(1,o.life/4)/(1+place3d(o.p).d*.08);
+ const tw=fx.find(o=>o.k=='tornado');set(loops.fire,Math.min(.9,f*.6));set(loops.wind,.09);set(loops.storm,tw?Math.min(1,26/(8+place3d(tw.p).d)):0)}
 const TYPES=[
  {n:'Silberpfeil',k:'Rakete',c:'#dfe8ff',fuse:1.3,sp:28,num:220,burst:14,db:95,r:1.6},
  {n:'Goldregen',k:'Rakete',c:'#ffc14d',fuse:1.6,sp:27,num:320,burst:11,db:92,r:1,willow:1},
@@ -231,7 +293,7 @@ const near=d=>Math.hypot(d.g.position.x-me.x,d.g.position.z-me.z);
 function launch(d){const t=d.t,p=d.g.position.clone().setY(1.2);scene.remove(d.g);
  for(let i=0;i<(t.count||1);i++){const v=dirOf(d);if(t.count)v.add(V(R(-.2,.2),R(-.1,.2),R(-.2,.2))).normalize();
   const m=new T.Mesh(box,new T.MeshBasicMaterial({color:t.c}));m.scale.setScalar(.25);m.position.copy(p);scene.add(m);shots.push({t,m,v:v.multiplyScalar(t.sp),life:t.fuse*R(.85,1.15)})}
- sound(p,t.throw?'crack':'whistle',.7)}
+ sound(p,'launch',.8);if(!t.throw)sound(p,'whistle',.55)}
 const fx=[],later=[];
 const flash=document.createElement('div');flash.style.cssText='position:fixed;inset:0;background:#fff7e0;opacity:0;pointer-events:none;z-index:4';document.body.append(flash);
 const dome=new T.Mesh(new T.SphereGeometry(1,64,24,0,6.284,0,1.571),new T.MeshBasicMaterial({color:0xffc890,transparent:true,opacity:0,depthWrite:false,side:2,blending:T.AdditiveBlending}));dome.visible=false;scene.add(dome);
@@ -246,6 +308,8 @@ const funnels=[0,1,2].map(k=>{const m=new T.Mesh(funnelGeo,new T.ShaderMaterial(
 function wreck(p,r,power){let lost=0;const share=Math.min(1,600/(r*r*r*6+1));
  for(const b of blocks){if(!b.alive)continue;const dx=b.x-p.x,dy=b.y-p.y,dz=b.z-p.z,d=dx*dx+dy*dy+dz*dz;if(d>r*r*1.25||d>r*r*R(.6,1.25))continue;kill(b);lost++;
   if(Math.random()<share)chunk(V(b.x,b.y,b.z),b.col,b.t==1?.1:R(.2,.48),power*(b.t==1?1.5:1))}
+ for(const t of forest){if(!t.alive||Math.hypot(t.x-p.x,t.y+2-p.y,t.z-p.z)>r*1.4+1)continue;t.alive=false;fir.setMatrixAt(t.i,ZERO);fir.instanceMatrix.needsUpdate=true;if(Math.random()<.3)chunk(V(t.x,t.y+2,t.z),new T.Color(0x1c3a24),R(.4,.8),power)}
+ if(lost>25&&performance.now()-lastClatter>160){lastClatter=performance.now();sound(p,'debris',Math.min(1,lost/250+.3));if(lost>60)sound(p,'glass',.7)}
  if(lost){damage+=lost*60;dirty=true}
  if(p.y<r*.8){const c=craters[crn++%60];c.visible=true;c.position.set(p.x,.07+crn%60*.0004,p.z);c.scale.setScalar(r*.8);for(let i=0;i<Math.min(60,r*8);i++)chunk(V(p.x+R(-1,1),.4,p.z+R(-1,1)),new T.Color(0x23242a),R(.15,.5),r*1.6)}
  return lost}
@@ -277,7 +341,7 @@ function explode(p,t){const hue=Math.random(),big=t.r>=3,n=Math.round(t.num*(t.s
  const w=waves[wn++%6];w.w.position.copy(p);w.r=Math.max(2,t.r);w.t=0;if(t.willow||t.rain||t.shape||t.multi)sound(p,'crack',1);
  const l=flashes[fi++%4];l.position.copy(p);l.color.set(t.c);l.intensity=t.bad?12:5;
  for(let i=0;i<(t.bad?8:2);i++)smoke(V(R(-2,2),R(-1,2),R(-2,2)).add(p),Math.min(t.r,6)+R(2,5));
- sound(p,t.bad?'big':'boom',t.bad?1.3:.8);
+ sound(p,t.fx=='atom'||t.fx=='nuke'?'atom':t.bad?'big':'boom',t.bad?1.3:.95);
  const d=p.distanceTo(cam.position);noise=Math.max(noise,Math.min(160,t.db-d*.25));shake=Math.max(shake,Math.min(2.5,t.r*4/(8+d)));
  if(wreck(p,t.r,Math.min(30,t.r*2.2))&&t.bad)fires.push({p:p.clone(),life:14});
  if(t.n=='Knallfrosch')for(let i=1;i<=9;i++)after(i*.28,()=>{p.x+=R(-2,2);p.z+=R(-2,2);const q=p.clone().setY(R(.5,2.5));shell(q,t,90,9,1.1,.6,0,i%2?'#7dff6b':'#ffe14d');wreck(q,1,6);sound(q,'crack',.9)});
@@ -285,7 +349,7 @@ function explode(p,t){const hue=Math.random(),big=t.r>=3,n=Math.round(t.num*(t.s
   const c=p.clone().setY(0);fx.push({k:'atom',p:c,life:11,age:0,r:0});
   ball(V(c.x,6,c.z),22,6,.25);for(let k=1;k<22;k++)after(k*.16,()=>{ball(V(c.x+R(-2,2),2+k*2.1,c.z+R(-2,2)),k<13?R(4,6):R(5,7),9-k*.16,.45);
    if(k>12)for(let j=0;j<2;j++){const a=R(0,6.28);ball(V(c.x+Math.cos(a)*(k-10)*1.5,42+R(-2,5),c.z+Math.sin(a)*(k-10)*1.5),R(6,10),R(6,8),.3)}});
-  for(let i=0;i<14;i++)fires.push({p:V(c.x+R(-35,35),0,c.z+R(-35,35)),life:R(18,30)});after(1.2,()=>sound(c,'rumble',2));after(2.4,()=>sound(c,'big',1.5))}
+  for(let i=0;i<14;i++)fires.push({p:V(c.x+R(-35,35),0,c.z+R(-35,35)),life:R(18,30)});after(1.2,()=>sound(c,'rumble',2));after(2.4,()=>sound(c,'big',1.5));after(3.5,()=>sound(c,'glass',1.2))}
  if(t.fx=='cluster')for(let i=0;i<10;i++)toss(TYPES[4],p,V(R(-14,14),R(2,14),R(-14,14)),R(.8,2));
  if(t.fx=='meteor')for(let i=0;i<18;i++){const q=V(p.x+R(-25,25),R(45,80),p.z+R(-25,25));toss(TYPES[4],q,V(R(-4,4),R(-35,-20),R(-4,4)),5)}
  if(t.fx=='tornado'||t.fx=='hole')fx.push({k:t.fx,p:p.clone().setY(t.fx=='hole'?Math.max(8,p.y):0),life:t.fx=='tornado'?15:8,next:0,dir:V(R(-3,3),0,R(-3,3))});
@@ -337,7 +401,7 @@ joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);stick(e)};
 joy.onpointermove=e=>{if(e.pointerId==jid)stick(e)};
 joy.onpointerup=joy.onpointercancel=()=>{jid=null;jx=jy=0;knob.style.transform=''};
 addEventListener('pointerdown',()=>ac&&ac.resume());$('all').onclick=()=>devs.forEach((d,i)=>d.fuse=d.fuse||1+i*.18);$('help').onclick=()=>$('info').hidden=false;$('close').onclick=()=>$('info').hidden=true;
-const toggleSound=()=>{muted=!muted;$('mute').textContent=muted?'Ton aus':'Ton an';$('snd').textContent='Ton: '+(muted?'Aus':'An')};$('mute').onclick=toggleSound;
+const toggleSound=()=>{muted=!muted;if(master)master.gain.value=muted?0:1;$('mute').textContent=muted?'Ton aus':'Ton an';$('snd').textContent='Ton: '+(muted?'Aus':'An')};$('mute').onclick=toggleSound;
 $('put').onclick=place;$('lite').onclick=()=>playing&&ignite();$('reset').onclick=()=>build();
 $('ay').oninput=$('ap').oninput=()=>{if(cur){cur.yaw=$('ay').value/57.3;cur.el=$('ap').value/57.3;orient(cur)}};
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -355,7 +419,7 @@ let last=performance.now(),tick=0,level=0,siren=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;tick+=dt;cool-=dt;
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-jy,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+jx,sp=(keys.ShiftLeft?16:8)*dt;
  const nx=me.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,nz=me.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;
- if(!solid(V(nx,1,me.z)))me.x=Math.max(-110,Math.min(110,nx));if(!solid(V(me.x,1,nz)))me.z=Math.max(-110,Math.min(110,nz));
+ if(!solid(V(nx,1,me.z)))me.x=Math.max(-124,Math.min(124,nx));if(!solid(V(me.x,1,nz)))me.z=Math.max(-124,Math.min(124,nz));
  shake*=.92;cam.position.set(me.x+R(-shake,shake)*.3,me.y+R(-shake,shake)*.3,me.z);cam.rotation.set(pitch,yaw,0);
  if(!playing){const a=tick*.06;cam.position.set(Math.sin(a)*85,30,Math.cos(a)*85);cam.lookAt(0,24,0);
   if((show-=dt)<0){show=R(.6,1.4);const t=TYPES[[0,1,2,7,8,9,11,15][Math.random()*8|0]],q=V(R(-30,30),R(36,54),R(-35,20));explode(q,t)}}
@@ -402,7 +466,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/
  if(dirty)collapse();
  waves.forEach(o=>{if(o.t<1){o.t+=dt*2.5;o.w.scale.setScalar(o.r*(.3+o.t*2));o.w.material.opacity=Math.max(0,1-o.t)*.22}});
  lampL.forEach((l,i)=>{const z=l.position.z,x=Math.sign(l.position.x)*9;l.intensity=bulbs.some(b=>b.alive&&b.x==x&&Math.abs(b.z-z)<7)?1.3:0});
- noise=Math.max(30,noise-dt*30);
+ ambient();noise=Math.max(30,noise-dt*30);
  $('db').textContent=Math.round(noise)+' dB';$('dbb').style.width=noise/1.6+'%';
  $('dmg').textContent=damage.toLocaleString('de-DE')+' €';
  comp.render()}
